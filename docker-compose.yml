@@ -1,0 +1,63 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tsgs}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tsgs}
+      POSTGRES_DB: ${POSTGRES_DB:-tsgs}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tsgs} -d ${POSTGRES_DB:-tsgs}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - tsgs-net
+
+  qdrant:
+    image: qdrant/qdrant:v1.11.0
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/6333"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - tsgs-net
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-tsgs}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-tsgs}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST:-tsgs}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbit_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+    networks:
+      - tsgs-net
+
+volumes:
+  pgdata:
+  qdrant_storage:
+  rabbit_data:
+  uploads:
+
+networks:
+  tsgs-net:
+    external: true
