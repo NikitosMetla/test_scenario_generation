@@ -1,0 +1,19 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "status-service"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "tsgs-common",
+    "sqlalchemy[asyncio]>=2,<2.1",
+    "asyncpg>=0.30,<0.31",
+    "alembic>=1.13,<1.14",
+    "uvicorn>=0.32,<0.33",
+    "wsproto>=1.2,<2",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/status_service"]

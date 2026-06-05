@@ -1,9 +1,15 @@
-.PHONY: net up down logs migrate dev-build _dev-ensure lint test verify
+.PHONY: net up down logs migrate dev-build _dev-ensure lint test verify seed smoke smoke-mode2
 
 COMPOSE := docker compose
 DEV_IMAGE := tsgs-dev
 DEV_DOCKERFILE := packages/common/Dockerfile
 DOCKER_RUN := docker run --rm -v "$(CURDIR):/repo" $(DEV_IMAGE)
+TOOLS_RUN := docker run --rm --network tsgs-net --env-file .env \
+	-e AGENT_BASE_URL=http://agent-api:8000 \
+	-e FIXTURES_DIR=/fixtures \
+	-v "$(CURDIR)/scripts:/scripts:ro" \
+	-v "$(CURDIR)/fixtures:/fixtures:ro" \
+	$(DEV_IMAGE)
 
 net:
 	docker network inspect tsgs-net >/dev/null 2>&1 || docker network create tsgs-net
@@ -18,12 +24,9 @@ logs:
 	$(COMPOSE) logs -f
 
 migrate:
-	@for ini in services/*/alembic.ini; do \
-		[ -f "$$ini" ] || continue; \
-		svc=$$(dirname "$$ini"); \
-		echo "alembic upgrade head: $$svc"; \
-		( cd "$$svc" && alembic upgrade head ); \
-	done
+	$(COMPOSE) run --rm indexing-api alembic upgrade head
+	$(COMPOSE) run --rm status-service alembic upgrade head
+	$(COMPOSE) run --rm agent-api alembic upgrade head
 
 dev-build:
 	docker build -f $(DEV_DOCKERFILE) -t $(DEV_IMAGE) .
@@ -39,3 +42,12 @@ test: _dev-ensure
 
 lint: _dev-ensure
 	$(DOCKER_RUN) sh -c "ruff check . && mypy packages/common/src"
+
+seed: _dev-ensure
+	$(TOOLS_RUN) python /scripts/seed.py
+
+smoke: _dev-ensure
+	$(TOOLS_RUN) python /scripts/smoke.py
+
+smoke-mode2: _dev-ensure
+	$(TOOLS_RUN) sh -c "SMOKE_MODE2=1 python /scripts/smoke.py"

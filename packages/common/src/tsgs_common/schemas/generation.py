@@ -25,6 +25,7 @@ class GenerationParams(BaseModel):
     max_test_cases: int = 20
     language: str = "ru"
     extra_context: str | None = None
+    source_manual_test: str | None = None
     target_language: str | None = None
     test_framework: str | None = None
 

@@ -13,3 +13,11 @@ COPY packages/common/src ./packages/common/src
 COPY packages/common/tests ./packages/common/tests
 
 RUN pip install -e "packages/common[dev]"
+
+COPY services ./services
+
+RUN pip install \
+    -e services/indexing \
+    -e services/rag \
+    -e services/agent \
+    -e services/status

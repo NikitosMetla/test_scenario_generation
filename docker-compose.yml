@@ -52,6 +52,115 @@ services:
     networks:
       - tsgs-net
 
+  indexing-api:
+    image: tsgs-indexing
+    build:
+      context: .
+      dockerfile: services/indexing/Dockerfile
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8001:8000"
+    volumes:
+      - uploads:/var/tsgs/uploads
+    networks:
+      - tsgs-net
+
+  indexing-worker:
+    image: tsgs-indexing
+    build:
+      context: .
+      dockerfile: services/indexing/Dockerfile
+    command: python -m indexing_service.worker_main
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - uploads:/var/tsgs/uploads
+    networks:
+      - tsgs-net
+
+  rag-service:
+    image: tsgs-rag
+    build:
+      context: .
+      dockerfile: services/rag/Dockerfile
+    env_file: .env
+    depends_on:
+      - indexing-api
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8002:8000"
+    networks:
+      - tsgs-net
+
+  status-service:
+    image: tsgs-status
+    build:
+      context: .
+      dockerfile: services/status/Dockerfile
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8003:8000"
+    networks:
+      - tsgs-net
+
+  agent-api:
+    image: tsgs-agent
+    build:
+      context: .
+      dockerfile: services/agent/Dockerfile
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      status-service:
+        condition: service_started
+    ports:
+      - "8004:8000"
+    networks:
+      - tsgs-net
+
+  agent-worker:
+    image: tsgs-agent
+    build:
+      context: .
+      dockerfile: services/agent/Dockerfile
+    command: python -m agent_service.worker_main
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      rag-service:
+        condition: service_started
+      status-service:
+        condition: service_started
+    networks:
+      - tsgs-net
+
 volumes:
   pgdata:
   qdrant_storage:

@@ -1,10 +1,13 @@
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-extend-exclude = [".venv", ".idea", "alembic"]
+extend-exclude = [".venv", ".idea", "alembic", "fixtures"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "ASYNC"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["indexing_service", "rag_service", "agent_service", "status_service"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -13,4 +16,12 @@ ignore_missing_imports = true
 exclude = "(\\.venv|\\.idea)"
 
 [tool.pytest.ini_options]
-testpaths = ["packages/common/tests"]
+asyncio_mode = "auto"
+filterwarnings = ["ignore::pytest.PytestCollectionWarning"]
+testpaths = [
+    "packages/common/tests",
+    "services/indexing/tests",
+    "services/rag/tests",
+    "services/agent/tests",
+    "services/status/tests",
+]

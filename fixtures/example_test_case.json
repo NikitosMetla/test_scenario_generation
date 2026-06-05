@@ -1,0 +1,63 @@
+{
+  "test_cases": [
+    {
+      "id": "TC-LEAK-001",
+      "title": "Номинальный режим: фоновый дисбаланс без формирования сигнала",
+      "preconditions": "Участок в установившемся режиме. Qin = 1000 м³/ч, Pin = 5.6 МПа, T = 20 °C. Подсистема детектирования утечек запущена и откалибрована.",
+      "steps": [
+        {
+          "action": "Подать Qin = 1000 м³/ч и Qout = 994 м³/ч (дисбаланс 0.6%) в течение 5 минут.",
+          "expected": "imbalance_pct ≈ 0.6%, severity = none, leak_detected = false."
+        },
+        {
+          "action": "Удерживать давление Pin в диапазоне 5.0–6.3 МПа.",
+          "expected": "Аварийный сигнал не формируется на всём интервале."
+        }
+      ],
+      "parameter_refs": ["flow_imbalance_pct", "inlet_pressure_mpa"],
+      "regime": "nominal",
+      "source_chunks": ["normatives_pipeline_monitoring.md#2", "component_leak_detection.md#algorithm"]
+    },
+    {
+      "id": "TC-LEAK-002",
+      "title": "Граничный режим: подтверждение порога 1.5% с выдержкой времени",
+      "preconditions": "Участок в рабочем режиме. Qin = 1000 м³/ч, Pin = 5.0 МПа. Порог imbalance_threshold_pct = 1.5, confirmation_time_s = 60.",
+      "steps": [
+        {
+          "action": "Поднять дисбаланс до 1.6% и удерживать 40 секунд.",
+          "expected": "severity = none: время подтверждения 60 с ещё не истекло, ложного срабатывания нет."
+        },
+        {
+          "action": "Продолжать удерживать дисбаланс 1.6% суммарно более 60 секунд.",
+          "expected": "severity = warning, leak_detected = true после истечения времени подтверждения."
+        },
+        {
+          "action": "Снизить дисбаланс до 1.1% (ниже порога с учётом гистерезиса 0.3%).",
+          "expected": "Сигнал снимается, severity = none."
+        }
+      ],
+      "parameter_refs": ["flow_imbalance_pct", "confirmation_time_s", "hysteresis_pct"],
+      "regime": "boundary",
+      "source_chunks": ["normatives_pipeline_monitoring.md#3", "normatives_pipeline_monitoring.md#5"]
+    },
+    {
+      "id": "TC-LEAK-003",
+      "title": "Аварийный режим: немедленный сигнал при падении давления",
+      "preconditions": "Участок под нагрузкой. Qin = 1000 м³/ч, Pin = 5.4 МПа. Контроль скорости падения давления включён.",
+      "steps": [
+        {
+          "action": "Создать дисбаланс 2.4% одновременно с падением Pin со скоростью 0.3 МПа/мин.",
+          "expected": "severity = alarm немедленно, без выдержки времени подтверждения; leak_detected = true."
+        },
+        {
+          "action": "Считать оценку координаты утечки.",
+          "expected": "estimated_location_km заполнено, зафиксирована метка времени события."
+        }
+      ],
+      "parameter_refs": ["flow_imbalance_pct", "inlet_pressure_mpa", "pressure_drop_rate_mpa_min"],
+      "regime": "emergency",
+      "source_chunks": ["normatives_pipeline_monitoring.md#4", "component_leak_detection.md#algorithm"]
+    }
+  ],
+  "summary": "Набор из трёх тест-кейсов покрывает номинальный, граничный и аварийный режимы модуля детектирования утечек по балансовому методу: фоновый дисбаланс без сигнала, подтверждение порога 1.5% с выдержкой 60 с и гистерезисом, немедленный аварийный сигнал при падении давления."
+}

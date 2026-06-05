@@ -84,9 +84,10 @@ class RabbitMqBroker:
         queue: str,
         handler: MessageHandler,
         prefetch_count: int = 1,
+        arguments: dict[str, Any] | None = None,
     ) -> None:
         connection = await self._require_connection()
         channel = await connection.channel()
         await channel.set_qos(prefetch_count=prefetch_count)
-        q = await channel.declare_queue(queue, durable=True)
+        q = await channel.declare_queue(queue, durable=True, arguments=arguments)
         await q.consume(handler)
